@@ -1,0 +1,115 @@
+{
+  "online": {
+    "0": "off-line state",
+    "1": "on-line state"
+  },
+  "initFinish": {
+    "0": "Initialization not completed",
+    "1": "accomplish"
+  },
+  "heartBeat": {
+    "0": "abnormal",
+    "1": "normal"
+  },
+  "locationOutOfBounds": {
+    "0": "outside the range",
+    "1": "within the scope of"
+  },
+  "humanSwitch": {
+    "0": "Function switch",
+    "1": "Function enabled"
+  },
+  "someoneExists": {
+    "0": "unmanned",
+    "1": "someone"
+  },
+  "motionStatus": {
+    "0": "not have",
+    "1": "static",
+    "2": "active"
+  },
+  "breathSwitch": {
+    "0": "Function switch",
+    "1": "Function enabled"
+  },
+  "breathInform": {
+    "1": "normal",
+    "2": "Breathing too deeply",
+    "3": "Breathing too shallow",
+    "4": "During the detection process"
+  },
+  "sleepSwitch": {
+    "0": "Function switch",
+    "1": "Function enabled"
+  },
+  "sleepStatus": {
+    "0": "deep sleep",
+    "1": "light sleep",
+    "2": "sober",
+    "3": "not have (reporting when getting out of bed)"
+  },
+  "getIntoBed": {
+    "0": "Get out of bed",
+    "1": "Go to bed"
+  },
+  "reportMode": {
+    "0": "real-time data transmission",
+    "1": "Sleep state transmission"
+  },
+  "abnormalSleep": {
+    "0": "less than 4 hours of sleep",
+    "1": "more than 12 hours of sleep",
+    "2": "long periods of abnormal absence of sleep",
+    "3": "absence of sleep"
+  },
+  "RadarLimitGetValue": {
+    "0": "attribute allowed to be reported",
+    "1": "attribute prohibited from being reported"
+  },
+  "RadarLimitGetIndex": {
+    "1": "workDuration",
+    "2": "locationOutOfBounds",
+    "3": "someoneExists",
+    "4": "motionStatus",
+    "5": "movementSigns",
+    "6": "humanDistance",
+    "7": "humanPosition",
+    "8": "heartBeat"
+  },
+  "THLimitGetValue": {
+    "0": "Turn off the report function"
+  },
+  "THLimitGetIndex": {
+    "1": "Temperature",
+    "2": "Humidity"
+  },
+  "LightLimitGetValue": {
+    "0": "Turn off the report function"
+  },
+  "LightLimitGetIndex": {
+    "1": "IR",
+    "2": "RGB"
+  },
+  "HeartLimitGetValue": {
+    "0": "Turn off the report function"
+  },
+  "HeartLimitGetIndex": {
+    "1": "HeartRate",
+    "2": "RR interval",
+    "3": "ECG signal"
+  },
+  "GasLimitGetValue": {
+    "0": "Turn off the report function"
+  },
+  "GasLimitGetIndex": {
+    "1": "AQI-1",
+    "2": "TVOC-2",
+    "3": "eCO2-2"
+  },
+  "DbLimitGetValue": {
+    "0": "Turn off the report function"
+  },
+  "DbLimitGetIndex": {
+    "1": "db"
+  }
+}

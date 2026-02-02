@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sleep Tracker • Senior Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js (requiere internet) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --warn: #eab308;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-soft: #e2e8f0;
+      --radius-lg: 18px;
+      --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #e0edff 0, #f5f7fb 50%, #f5f7fb 100%);
+      color: var(--text-main);
+    }
+
+    .page {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 16px; }
+
+    .logo-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #ef4444, #16a3ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 26px;
+      box-shadow: 0 18px 40px rgba(239, 68, 68, 0.35);
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      margin: 0 0 4px;
+      letter-spacing: 0.02em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(8px);
+    }
+
+    .pill-strong {
+      border-color: rgba(37, 99, 235, 0.35);
+      color: #1d4ed8;
+      background: rgba(219, 234, 254, 0.7);
+    }
+
+    /* GIF toggle */
+    .gif-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      background: rgba(255,255,255,0.85);
+      box-shadow: var(--shadow-soft);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+      user-select: none;
+    }
+    .gif-toggle:hover { transform: translateY(-1px); background: rgba(255,255,255,0.95); }
+    .gif-toggle:active { transform: translateY(0px); }
+    .gif-toggle img {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .gif-toggle.off img { opacity: 0.6; filter: grayscale(1); }
+    .gif-toggle .toggle-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      line-height: 1.1;
+      margin: 0;
+    }
+    .gif-toggle .toggle-sub {
+      margin: 2px 0 0;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      background: rgba(219, 234, 254, 0.8);
+      color: #1d4ed8;
+      width: fit-content;
+    }
+    .gif-toggle.off .toggle-pill {
+      border-color: rgba(148, 163, 184, 0.5);
+      background: rgba(241, 245, 249, 0.8);
+      color: var(--text-muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: var(--radius-lg);
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      backdrop-filter: blur(12px);
+    }
+
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title h2 {
+      font-size: 0.95rem;
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(37, 99, 235, 0.3);
+    }
+
+    .status-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .status-ok { background: rgba(22, 163, 74, 0.08); color: #16a34a; border-color: rgba(22, 163, 74, 0.28); }
+    .status-warn { background: rgba(234, 179, 8, 0.10); color: #a16207; border-color: rgba(234, 179, 8, 0.32); }
+    .status-danger { background: rgba(239, 68, 68, 0.10); color: #b91c1c; border-color: rgba(239, 68, 68, 0.32); }
+    .status-muted { background: rgba(148, 163, 184, 0.10); color: #475569; border-color: rgba(148, 163, 184, 0.32); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @miduim (max-width: 1100px) { .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @miduim (max-width: 680px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .summary-card {
+      border-radius: 16px;
+      padding: 12px 12px 10px;
+      background: linear-gradient(145deg, #ffffff, #f3f6ff);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 94px;
+    }
+
+    .summary-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .summary-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .summary-value {
+      font-size: 1.28rem;
+      font-weight: 700;
+    }
+
+    .summary-unit {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .summary-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+      margin-right: 6px;
+    }
+
+    .count-pill {
+      border-radius: 999px;
+      padding: 2px 8px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .filters-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filters label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .filters input,
+    .filters select {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      background: #f8fafc;
+      color: var(--text-main);
+      min-width: 150px;
+      outline: none;
+    }
+
+    .filters input:focus,
+    .filters select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.08);
+      background: #ffffff;
+    }
+
+    .filters .chip {
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      border: 1px dashed rgba(148, 163, 184, 0.7);
+      color: var(--text-muted);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr);
+      gap: 14px;
+    }
+
+    @miduim (max-width: 980px) {
+      .charts-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .chart-wrapper {
+      height: 360px;
+      position: relative;
+    }
+
+    .table-card { margin-top: 18px; }
+
+    .table-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .table-toolbar input[type="search"] {
+      flex: 1;
+      min-width: 180px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      background: #f8fafc;
+    }
+
+    .table-toolbar input[type="search"]:focus {
+      border-color: var(--primary);
+      outline: none;
+      background: #ffffff;
+    }
+
+    .table-toolbar .hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .table-container {
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+      background: #ffffff;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    thead {
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    th,
+    td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+      white-space: nowrap;
+    }
+
+    th {
+      font-weight: 600;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th.sortable:hover { background: #e5edff; }
+
+    tbody tr:nth-child(even) { background: #f9fafb; }
+    tbody tr:hover { background: #eff6ff; }
+
+    .tag {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eef2ff;
+      color: #4f46e5;
+      border: 1px solid rgba(79, 70, 229, 0.2);
+    }
+    .tag-soft { background: #ecfeff; color: #0891b2; border-color: rgba(8, 145, 178, 0.2); }
+    .tag-muted { background: #f1f5f9; color: #64748b; border-color: rgba(100, 116, 139, 0.2); }
+
+    .reset-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .reset-btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+
+    .banner {
+      border-radius: 16px;
+      padding: 12px 14px;
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      background: rgba(219, 234, 254, 0.55);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .banner.off {
+      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(241, 245, 249, 0.55);
+    }
+    .banner strong { font-size: 0.92rem; }
+    .banner .small { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+
+    .insights-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .aside-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    @miduim (max-width: 980px) {
+      .aside-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="header-left">
+        <img src="sleep.gif" alt="" style="width:64px; height:64px; border-radius:18px; border:1px solid rgba(226,232,240,0.9); object-fit:cover;" />
+        <div>
+          <h1>Sleep Tracker Dashboard</h1>
+          <div class="pill-row">
+
+            <span class="pill pill-strong" id="seniorPill">Senior Mode: ON</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- GIF funcional: toggle de modo senior -->
+      <button class="gif-toggle" id="seniorToggle" type="button" aria-pressed="true" title="Toggle Senior Mode">
+        <img src="old.gif" alt="Sleep animation" />
+        <div>
+          <p class="toggle-title">Senior Mode</p>
+          <p class="toggle-sub">Click to toggle</p>
+          <div class="toggle-pill" id="seniorTogglePill">ON • caregiver alerts</div>
+        </div>
+      </button>
+    </header>
+
+    <div class="layout">
+      <div class="card">
+        <div class="card-title">
+          <h2>Overview</h2>
+          <span class="badge"><span class="kpi-dot"></span>Live from JSON</span>
+        </div>
+
+        <div class="banner" id="seniorBanner">
+          <div>
+            <strong id="bannerTitle">Senior Mode enabled</strong>
+            <div class="small" id="bannerSubtitle">Highlights alerts: heart, breathing, awakenings, and out-of-bed events.</div>
+          </div>
+          <span class="status-pill status-ok" id="bannerStatus">OK</span>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-label">Caregiver attention</div>
+            <div class="summary-main">
+              <span class="summary-value" id="caregiverScore">–</span>
+              <span class="summary-unit">/100</span>
+            </div>
+            <div class="summary-sub">
+              <span id="caregiverHint">–</span>
+              <span class="status-pill status-muted" id="caregiverStatus">–</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">Heart rate</div>
+            <div class="summary-main">
+              <span class="summary-value" id="avgHeartRate">–</span>
+              <span class="summary-unit">bpm</span>
+            </div>
+            <div class="summary-sub">
+              <span id="minMaxHeartRate">–</span>
+              <span class="status-pill status-ok" id="hrStatus">Stable</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">Cardiac alerts</div>
+            <div class="summary-main">
+              <span class="summary-value" id="cardiacAlerts">–</span>
+              <span class="summary-unit">events</span>
+            </div>
+            <div class="summary-sub">
+              <span id="cardiacBreakdown">–</span>
+              <span class="status-pill status-muted" id="cardiacStatus">–</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">Irregular breathing</div>
+            <div class="summary-main">
+              <span class="summary-value" id="breathingAlerts">–</span>
+              <span class="summary-unit">events</span>
+            </div>
+            <div class="summary-sub">
+              <span id="breathingHint">–</span>
+              <span class="status-pill status-muted" id="breathingStatus">–</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">Sleep efficiency</div>
+            <div class="summary-main">
+              <span class="summary-value" id="sleepEfficiency">–</span>
+              <span class="summary-unit">%</span>
+            </div>
+            <div class="summary-sub">
+              <span id="efficiencyHint">–</span>
+              <span class="status-pill status-muted" id="efficiencyStatus">–</span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="summary-label">Night wandering</div>
+            <div class="summary-main">
+              <span class="summary-value" id="outOfBed">–</span>
+              <span class="summary-unit">exits</span>
+            </div>
+            <div class="summary-sub">
+              <span id="awakeningHint">–</span>
+              <span class="status-pill status-muted" id="wanderStatus">–</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FILTERS -->
+        <div class="filters">
+          <div class="filters-group">
+            <label>Range</label>
+            <input type="datetime-local" id="startDate">
+            <input type="datetime-local" id="endDate">
+            <button id="resetDatesBtn" class="reset-btn">Reset</button>
+          </div>
+
+          <div class="filters-group">
+            <label>Sleep</label>
+            <select id="sleepFilter">
+              <option value="">All stages</option>
+            </select>
+            <select id="abnormalFilter">
+              <option value="">All alerts</option>
+            </select>
+          </div>
+          <div class="chip">Filters update KPIs, charts, and the table in real time.</div>
+        </div>
+
+        <!-- CHARTS -->
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-title">
+              <h2>Heart rate</h2>
+              <span class="count-pill" id="hrPointsCount">– points</span>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="heartRateChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <h2>Sleep stages</h2>
+              <span class="count-pill" id="sleepBucketsCount">– categories</span>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="sleepChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="card table-card">
+          <div class="table-toolbar">
+            <div class="hint">Filtered records: <strong id="filteredCount">–</strong></div>
+            <input type="search" id="searchInput" placeholder="Search motion, breathing, sleep, alert…" />
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="timestamp">Timestamp</th>
+                  <th class="sortable" data-sort="HeartRate">Heart&nbsp;Rate</th>
+                  <th>Motion</th>
+                  <th>Breathing</th>
+                  <th>Sleep Status</th>
+                  <th>Abnormal Sleep</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- INSIGHTS -->
+        <div class="aside-grid">
+          <div class="card">
+            <div class="card-title">
+              <h2>Insights</h2>
+              <span class="badge">Auto</span>
+            </div>
+            <ul id="insightsList" style="font-size:0.82rem; color:var(--text-main); padding-left:18px; margin:0; line-height:1.6;"></ul>
+            </div>
+
+          <div class="card">
+            <div class="card-title">
+              <h2>Senior Mode</h2>
+              <span class="badge" id="seniorModeBadge">ON</span>
+            </div>
+            <p class="note" id="seniorExplain">In this mode, thresholds are stricter and we highlight events common in older adults: bradycardia/tachycardia, abnormal breathing, awakenings, and out-of-bed events.</p>
+            <div style="display:flex; gap:10px; align-items:center; margin-top:12px;">
+              <img src="old.gif" alt="" style="width:64px; height:64px; border-radius:18px; border:1px solid rgba(226,232,240,0.9); object-fit:cover;" />
+              <p class="note" style="margin:0;">Tip: use the top button to compare results with Standard mode.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // -----------------------------------------------------------------------
+    // 1) DATA SOURCE (embebido)
+    // -----------------------------------------------------------------------
+    const healthData = [{"timestamp": "2025-11-13T12:00:00", "HeartRate": 82, "motionStatus": 0, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T12:05:00", "HeartRate": 58, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T12:10:00", "HeartRate": 58, "motionStatus": 0, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T12:15:00", "HeartRate": 76, "motionStatus": 0, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T12:20:00", "HeartRate": 53, "motionStatus": 1, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T12:25:00", "HeartRate": 62, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T12:30:00", "HeartRate": 84, "motionStatus": 0, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T12:35:00", "HeartRate": 76, "motionStatus": 2, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T12:40:00", "HeartRate": 98, "motionStatus": 1, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T12:45:00", "HeartRate": 66, "motionStatus": 0, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T12:50:00", "HeartRate": 69, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T12:55:00", "HeartRate": 61, "motionStatus": 2, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T13:00:00", "HeartRate": 51, "motionStatus": 2, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T13:05:00", "HeartRate": 109, "motionStatus": 1, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T13:10:00", "HeartRate": 57, "motionStatus": 0, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T13:15:00", "HeartRate": 90, "motionStatus": 2, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T13:20:00", "HeartRate": 63, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T13:25:00", "HeartRate": 91, "motionStatus": 2, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T13:30:00", "HeartRate": 82, "motionStatus": 0, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T13:35:00", "HeartRate": 96, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T13:40:00", "HeartRate": 96, "motionStatus": 0, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T13:45:00", "HeartRate": 62, "motionStatus": 2, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T13:50:00", "HeartRate": 62, "motionStatus": 1, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T13:55:00", "HeartRate": 64, "motionStatus": 0, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T14:00:00", "HeartRate": 69, "motionStatus": 2, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T14:05:00", "HeartRate": 52, "motionStatus": 0, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T14:10:00", "HeartRate": 52, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T14:15:00", "HeartRate": 67, "motionStatus": 0, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T14:20:00", "HeartRate": 102, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T14:25:00", "HeartRate": 59, "motionStatus": 0, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T14:30:00", "HeartRate": 56, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T14:35:00", "HeartRate": 61, "motionStatus": 0, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T14:40:00", "HeartRate": 52, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T14:45:00", "HeartRate": 63, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T14:50:00", "HeartRate": 65, "motionStatus": 2, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T14:55:00", "HeartRate": 76, "motionStatus": 2, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T15:00:00", "HeartRate": 65, "motionStatus": 2, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T15:05:00", "HeartRate": 57, "motionStatus": 0, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T15:10:00", "HeartRate": 73, "motionStatus": 2, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T15:15:00", "HeartRate": 56, "motionStatus": 1, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T15:20:00", "HeartRate": 66, "motionStatus": 2, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T15:25:00", "HeartRate": 70, "motionStatus": 2, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T15:30:00", "HeartRate": 67, "motionStatus": 2, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T15:35:00", "HeartRate": 57, "motionStatus": 1, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T15:40:00", "HeartRate": 66, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T15:45:00", "HeartRate": 95, "motionStatus": 0, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T15:50:00", "HeartRate": 75, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T15:55:00", "HeartRate": 54, "motionStatus": 0, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T16:00:00", "HeartRate": 77, "motionStatus": 2, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T16:05:00", "HeartRate": 86, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T16:10:00", "HeartRate": 55, "motionStatus": 2, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T16:15:00", "HeartRate": 51, "motionStatus": 0, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T16:20:00", "HeartRate": 61, "motionStatus": 0, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T16:25:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T16:30:00", "HeartRate": 103, "motionStatus": 0, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T16:35:00", "HeartRate": 96, "motionStatus": 2, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T16:40:00", "HeartRate": 55, "motionStatus": 0, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T16:45:00", "HeartRate": 58, "motionStatus": 2, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T16:50:00", "HeartRate": 107, "motionStatus": 0, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T16:55:00", "HeartRate": 50, "motionStatus": 1, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T17:00:00", "HeartRate": 90, "motionStatus": 1, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T17:05:00", "HeartRate": 104, "motionStatus": 2, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T17:10:00", "HeartRate": 67, "motionStatus": 2, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T17:15:00", "HeartRate": 56, "motionStatus": 1, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T17:20:00", "HeartRate": 71, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T17:25:00", "HeartRate": 61, "motionStatus": 2, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T17:30:00", "HeartRate": 58, "motionStatus": 1, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T17:35:00", "HeartRate": 64, "motionStatus": 1, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T17:40:00", "HeartRate": 77, "motionStatus": 0, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T17:45:00", "HeartRate": 66, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T17:50:00", "HeartRate": 61, "motionStatus": 2, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T17:55:00", "HeartRate": 62, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T18:00:00", "HeartRate": 71, "motionStatus": 0, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T18:05:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T18:10:00", "HeartRate": 95, "motionStatus": 2, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T18:15:00", "HeartRate": 66, "motionStatus": 2, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T18:20:00", "HeartRate": 54, "motionStatus": 0, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T18:25:00", "HeartRate": 55, "motionStatus": 0, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T18:30:00", "HeartRate": 54, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T18:35:00", "HeartRate": 62, "motionStatus": 2, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T18:40:00", "HeartRate": 53, "motionStatus": 1, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T18:45:00", "HeartRate": 66, "motionStatus": 0, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T18:50:00", "HeartRate": 76, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T18:55:00", "HeartRate": 51, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T19:00:00", "HeartRate": 54, "motionStatus": 0, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T19:05:00", "HeartRate": 73, "motionStatus": 2, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T19:10:00", "HeartRate": 93, "motionStatus": 0, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T19:15:00", "HeartRate": 70, "motionStatus": 1, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T19:20:00", "HeartRate": 102, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T19:25:00", "HeartRate": 81, "motionStatus": 2, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T19:30:00", "HeartRate": 56, "motionStatus": 2, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T19:35:00", "HeartRate": 85, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T19:40:00", "HeartRate": 59, "motionStatus": 0, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T19:45:00", "HeartRate": 66, "motionStatus": 2, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T19:50:00", "HeartRate": 62, "motionStatus": 0, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T19:55:00", "HeartRate": 67, "motionStatus": 1, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T20:00:00", "HeartRate": 80, "motionStatus": 0, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T20:05:00", "HeartRate": 65, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T20:10:00", "HeartRate": 89, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T20:15:00", "HeartRate": 64, "motionStatus": 2, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T20:20:00", "HeartRate": 50, "motionStatus": 2, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T20:25:00", "HeartRate": 105, "motionStatus": 0, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T20:30:00", "HeartRate": 69, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T20:35:00", "HeartRate": 66, "motionStatus": 1, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T20:40:00", "HeartRate": 100, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T20:45:00", "HeartRate": 94, "motionStatus": 2, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T20:50:00", "HeartRate": 81, "motionStatus": 2, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T20:55:00", "HeartRate": 69, "motionStatus": 1, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T21:00:00", "HeartRate": 61, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T21:05:00", "HeartRate": 59, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T21:10:00", "HeartRate": 94, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T21:15:00", "HeartRate": 70, "motionStatus": 1, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T21:20:00", "HeartRate": 65, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T21:25:00", "HeartRate": 77, "motionStatus": 2, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T21:30:00", "HeartRate": 98, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T21:35:00", "HeartRate": 76, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T21:40:00", "HeartRate": 74, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T21:45:00", "HeartRate": 83, "motionStatus": 1, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T21:50:00", "HeartRate": 52, "motionStatus": 2, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T21:55:00", "HeartRate": 90, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T22:00:00", "HeartRate": 60, "motionStatus": 1, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T22:05:00", "HeartRate": 61, "motionStatus": 2, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T22:10:00", "HeartRate": 68, "motionStatus": 2, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T22:15:00", "HeartRate": 72, "motionStatus": 1, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T22:20:00", "HeartRate": 51, "motionStatus": 0, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T22:25:00", "HeartRate": 70, "motionStatus": 2, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T22:30:00", "HeartRate": 110, "motionStatus": 2, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T22:35:00", "HeartRate": 110, "motionStatus": 2, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T22:40:00", "HeartRate": 53, "motionStatus": 0, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T22:45:00", "HeartRate": 94, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T22:50:00", "HeartRate": 51, "motionStatus": 2, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T22:55:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T23:00:00", "HeartRate": 68, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T23:05:00", "HeartRate": 62, "motionStatus": 0, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T23:10:00", "HeartRate": 59, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T23:15:00", "HeartRate": 65, "motionStatus": 1, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T23:20:00", "HeartRate": 61, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T23:25:00", "HeartRate": 67, "motionStatus": 2, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T23:30:00", "HeartRate": 100, "motionStatus": 0, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T23:35:00", "HeartRate": 50, "motionStatus": 1, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-13T23:40:00", "HeartRate": 50, "motionStatus": 1, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-13T23:45:00", "HeartRate": 56, "motionStatus": 1, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-13T23:50:00", "HeartRate": 108, "motionStatus": 1, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-13T23:55:00", "HeartRate": 63, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T00:00:00", "HeartRate": 69, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T00:05:00", "HeartRate": 50, "motionStatus": 2, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T00:10:00", "HeartRate": 51, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T00:15:00", "HeartRate": 68, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T00:20:00", "HeartRate": 71, "motionStatus": 0, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T00:25:00", "HeartRate": 60, "motionStatus": 2, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T00:30:00", "HeartRate": 55, "motionStatus": 1, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T00:35:00", "HeartRate": 59, "motionStatus": 1, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T00:40:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T00:45:00", "HeartRate": 69, "motionStatus": 2, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T00:50:00", "HeartRate": 63, "motionStatus": 0, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T00:55:00", "HeartRate": 89, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T01:00:00", "HeartRate": 63, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T01:05:00", "HeartRate": 60, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T01:10:00", "HeartRate": 78, "motionStatus": 2, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T01:15:00", "HeartRate": 61, "motionStatus": 1, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T01:20:00", "HeartRate": 99, "motionStatus": 0, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T01:25:00", "HeartRate": 104, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T01:30:00", "HeartRate": 51, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T01:35:00", "HeartRate": 110, "motionStatus": 1, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T01:40:00", "HeartRate": 50, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T01:45:00", "HeartRate": 53, "motionStatus": 0, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T01:50:00", "HeartRate": 107, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T01:55:00", "HeartRate": 77, "motionStatus": 0, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T02:00:00", "HeartRate": 57, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T02:05:00", "HeartRate": 54, "motionStatus": 1, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T02:10:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T02:15:00", "HeartRate": 87, "motionStatus": 2, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T02:20:00", "HeartRate": 70, "motionStatus": 1, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T02:25:00", "HeartRate": 51, "motionStatus": 1, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T02:30:00", "HeartRate": 68, "motionStatus": 0, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T02:35:00", "HeartRate": 82, "motionStatus": 1, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T02:40:00", "HeartRate": 55, "motionStatus": 2, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T02:45:00", "HeartRate": 80, "motionStatus": 1, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T02:50:00", "HeartRate": 67, "motionStatus": 1, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T02:55:00", "HeartRate": 55, "motionStatus": 1, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T03:00:00", "HeartRate": 67, "motionStatus": 1, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T03:05:00", "HeartRate": 108, "motionStatus": 2, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T03:10:00", "HeartRate": 54, "motionStatus": 1, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T03:15:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T03:20:00", "HeartRate": 77, "motionStatus": 1, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T03:25:00", "HeartRate": 103, "motionStatus": 2, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T03:30:00", "HeartRate": 110, "motionStatus": 1, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T03:35:00", "HeartRate": 51, "motionStatus": 1, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T03:40:00", "HeartRate": 66, "motionStatus": 0, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T03:45:00", "HeartRate": 58, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T03:50:00", "HeartRate": 60, "motionStatus": 1, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T03:55:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T04:00:00", "HeartRate": 69, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T04:05:00", "HeartRate": 80, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T04:10:00", "HeartRate": 53, "motionStatus": 2, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T04:15:00", "HeartRate": 98, "motionStatus": 0, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T04:20:00", "HeartRate": 82, "motionStatus": 1, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T04:25:00", "HeartRate": 53, "motionStatus": 1, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T04:30:00", "HeartRate": 56, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T04:35:00", "HeartRate": 50, "motionStatus": 1, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T04:40:00", "HeartRate": 104, "motionStatus": 2, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T04:45:00", "HeartRate": 108, "motionStatus": 0, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T04:50:00", "HeartRate": 65, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T04:55:00", "HeartRate": 66, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T05:00:00", "HeartRate": 62, "motionStatus": 1, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T05:05:00", "HeartRate": 58, "motionStatus": 1, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T05:10:00", "HeartRate": 63, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T05:15:00", "HeartRate": 56, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T05:20:00", "HeartRate": 91, "motionStatus": 2, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T05:25:00", "HeartRate": 71, "motionStatus": 0, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T05:30:00", "HeartRate": 89, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T05:35:00", "HeartRate": 72, "motionStatus": 2, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T05:40:00", "HeartRate": 64, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T05:45:00", "HeartRate": 60, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T05:50:00", "HeartRate": 59, "motionStatus": 2, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T05:55:00", "HeartRate": 89, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T06:00:00", "HeartRate": 59, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T06:05:00", "HeartRate": 67, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T06:10:00", "HeartRate": 76, "motionStatus": 2, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T06:15:00", "HeartRate": 68, "motionStatus": 0, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T06:20:00", "HeartRate": 105, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T06:25:00", "HeartRate": 62, "motionStatus": 1, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T06:30:00", "HeartRate": 58, "motionStatus": 2, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T06:35:00", "HeartRate": 52, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T06:40:00", "HeartRate": 69, "motionStatus": 0, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T06:45:00", "HeartRate": 94, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T06:50:00", "HeartRate": 77, "motionStatus": 2, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T06:55:00", "HeartRate": 59, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T07:00:00", "HeartRate": 65, "motionStatus": 2, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T07:05:00", "HeartRate": 67, "motionStatus": 0, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T07:10:00", "HeartRate": 62, "motionStatus": 1, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T07:15:00", "HeartRate": 88, "motionStatus": 0, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T07:20:00", "HeartRate": 70, "motionStatus": 0, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T07:25:00", "HeartRate": 92, "motionStatus": 0, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T07:30:00", "HeartRate": 60, "motionStatus": 0, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T07:35:00", "HeartRate": 88, "motionStatus": 2, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T07:40:00", "HeartRate": 60, "motionStatus": 0, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T07:45:00", "HeartRate": 108, "motionStatus": 0, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T07:50:00", "HeartRate": 67, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T07:55:00", "HeartRate": 55, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T08:00:00", "HeartRate": 102, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T08:05:00", "HeartRate": 68, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T08:10:00", "HeartRate": 75, "motionStatus": 0, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T08:15:00", "HeartRate": 62, "motionStatus": 0, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T08:20:00", "HeartRate": 60, "motionStatus": 1, "breathInform": 1, "sleepStatus": 1, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "light sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T08:25:00", "HeartRate": 103, "motionStatus": 2, "breathInform": 3, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T08:30:00", "HeartRate": 59, "motionStatus": 0, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T08:35:00", "HeartRate": 63, "motionStatus": 0, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T08:40:00", "HeartRate": 53, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T08:45:00", "HeartRate": 54, "motionStatus": 2, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T08:50:00", "HeartRate": 97, "motionStatus": 0, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T08:55:00", "HeartRate": 62, "motionStatus": 1, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T09:00:00", "HeartRate": 67, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T09:05:00", "HeartRate": 86, "motionStatus": 0, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T09:10:00", "HeartRate": 93, "motionStatus": 0, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T09:15:00", "HeartRate": 109, "motionStatus": 2, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T09:20:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T09:25:00", "HeartRate": 79, "motionStatus": 2, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T09:30:00", "HeartRate": 69, "motionStatus": 1, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T09:35:00", "HeartRate": 106, "motionStatus": 2, "breathInform": 2, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T09:40:00", "HeartRate": 55, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T09:45:00", "HeartRate": 91, "motionStatus": 2, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T09:50:00", "HeartRate": 60, "motionStatus": 2, "breathInform": 4, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T09:55:00", "HeartRate": 56, "motionStatus": 1, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T10:00:00", "HeartRate": 62, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T10:05:00", "HeartRate": 68, "motionStatus": 2, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T10:10:00", "HeartRate": 77, "motionStatus": 0, "breathInform": 4, "sleepStatus": 2, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "sober", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T10:15:00", "HeartRate": 71, "motionStatus": 2, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T10:20:00", "HeartRate": 55, "motionStatus": 2, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T10:25:00", "HeartRate": 63, "motionStatus": 2, "breathInform": 2, "sleepStatus": 1, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "light sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T10:30:00", "HeartRate": 59, "motionStatus": 2, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "active", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T10:35:00", "HeartRate": 68, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T10:40:00", "HeartRate": 100, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T10:45:00", "HeartRate": 78, "motionStatus": 1, "breathInform": 3, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T10:50:00", "HeartRate": 109, "motionStatus": 0, "breathInform": 1, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T10:55:00", "HeartRate": 61, "motionStatus": 1, "breathInform": 3, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "static", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T11:00:00", "HeartRate": 60, "motionStatus": 0, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T11:05:00", "HeartRate": 101, "motionStatus": 1, "breathInform": 1, "sleepStatus": 2, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "sober", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T11:10:00", "HeartRate": 68, "motionStatus": 2, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T11:15:00", "HeartRate": 58, "motionStatus": 1, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "static", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T11:20:00", "HeartRate": 50, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T11:25:00", "HeartRate": 51, "motionStatus": 2, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T11:30:00", "HeartRate": 86, "motionStatus": 1, "breathInform": 4, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T11:35:00", "HeartRate": 55, "motionStatus": 0, "breathInform": 3, "sleepStatus": 1, "abnormalSleep": 3, "motionStatus_str": "not have", "breathInform_str": "Breathing too shallow", "sleepStatus_str": "light sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T11:40:00", "HeartRate": 55, "motionStatus": 1, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 2, "motionStatus_str": "static", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "long periods of abnormal absence of sleep"}, {"timestamp": "2025-11-14T11:45:00", "HeartRate": 61, "motionStatus": 0, "breathInform": 1, "sleepStatus": 0, "abnormalSleep": 1, "motionStatus_str": "not have", "breathInform_str": "normal", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "more than 12 hours of sleep"}, {"timestamp": "2025-11-14T11:50:00", "HeartRate": 78, "motionStatus": 1, "breathInform": 2, "sleepStatus": 3, "abnormalSleep": 0, "motionStatus_str": "static", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "not have (reporting when getting out of bed)", "abnormalSleep_str": "less than 4 hours of sleep"}, {"timestamp": "2025-11-14T11:55:00", "HeartRate": 53, "motionStatus": 2, "breathInform": 2, "sleepStatus": 0, "abnormalSleep": 3, "motionStatus_str": "active", "breathInform_str": "Breathing too deeply", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "absence of sleep"}, {"timestamp": "2025-11-14T12:00:00", "HeartRate": 55, "motionStatus": 0, "breathInform": 4, "sleepStatus": 0, "abnormalSleep": 0, "motionStatus_str": "not have", "breathInform_str": "During the detection process", "sleepStatus_str": "deep sleep", "abnormalSleep_str": "less than 4 hours of sleep"}];
+
+    // -----------------------------------------------------------------------
+    // 2) HELPERS
+    // -----------------------------------------------------------------------
+    function parseDate(str) { return new Date(str); }
+
+    function formatDate(d) {
+      if (!d) return "";
+      return d.toLocaleString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function round(num, decimals = 1) {
+      if (num == null || isNaN(num)) return null;
+      const factor = Math.pow(10, decimals);
+      return Math.round(num * factor) / factor;
+    }
+
+    function unique(values) { return [...new Set(values.filter(v => v != null && v !== ""))]; }
+
+    const isOutOfBed = (s) => (s || "").toLowerCase().startsWith("not have");
+    const isAsleep = (s) => s === "deep sleep" || s === "light sleep";
+
+    function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+
+    // -----------------------------------------------------------------------
+    // 3) STATE + DOM
+    // -----------------------------------------------------------------------
+    let seniorMode = true;
+
+    const seniorToggleBtn = document.getElementById("seniorToggle");
+    const seniorTogglePill = document.getElementById("seniorTogglePill");
+    const seniorPill = document.getElementById("seniorPill");
+    const seniorBanner = document.getElementById("seniorBanner");
+    const bannerTitle = document.getElementById("bannerTitle");
+    const bannerSubtitle = document.getElementById("bannerSubtitle");
+    const bannerStatus = document.getElementById("bannerStatus");
+    const seniorModeBadge = document.getElementById("seniorModeBadge");
+    const seniorExplain = document.getElementById("seniorExplain");
+
+    const startDateInput = document.getElementById("startDate");
+    const endDateInput = document.getElementById("endDate");
+    const resetDatesBtn = document.getElementById("resetDatesBtn");
+    const sleepFilter = document.getElementById("sleepFilter");
+    const abnormalFilter = document.getElementById("abnormalFilter");
+    const searchInput = document.getElementById("searchInput");
+
+    const caregiverScoreEl = document.getElementById("caregiverScore");
+    const caregiverHintEl = document.getElementById("caregiverHint");
+    const caregiverStatusEl = document.getElementById("caregiverStatus");
+
+    const avgHeartRateEl = document.getElementById("avgHeartRate");
+    const minMaxHeartRateEl = document.getElementById("minMaxHeartRate");
+    const hrStatusEl = document.getElementById("hrStatus");
+
+    const cardiacAlertsEl = document.getElementById("cardiacAlerts");
+    const cardiacBreakdownEl = document.getElementById("cardiacBreakdown");
+    const cardiacStatusEl = document.getElementById("cardiacStatus");
+
+    const breathingAlertsEl = document.getElementById("breathingAlerts");
+    const breathingHintEl = document.getElementById("breathingHint");
+    const breathingStatusEl = document.getElementById("breathingStatus");
+
+    const sleepEfficiencyEl = document.getElementById("sleepEfficiency");
+    const efficiencyHintEl = document.getElementById("efficiencyHint");
+    const efficiencyStatusEl = document.getElementById("efficiencyStatus");
+
+    const outOfBedEl = document.getElementById("outOfBed");
+    const awakeningHintEl = document.getElementById("awakeningHint");
+    const wanderStatusEl = document.getElementById("wanderStatus");
+
+    const filteredCountEl = document.getElementById("filteredCount");
+    const hrPointsCountEl = document.getElementById("hrPointsCount");
+    const sleepBucketsCountEl = document.getElementById("sleepBucketsCount");
+    const insightsListEl = document.getElementById("insightsList");
+    const tableBody = document.getElementById("tableBody");
+
+    let heartRateChart = null;
+    let sleepChart = null;
+
+    let sortField = "timestamp";
+    let sortDir = "asc";
+
+    // Precompute parsed dates
+    healthData.forEach(d => { d._date = parseDate(d.timestamp); });
+
+    // -----------------------------------------------------------------------
+    // 4) INIT
+    // -----------------------------------------------------------------------
+    function initFilters() {
+      if (!healthData.length) return;
+      const dates = healthData.map(d => d._date).filter(Boolean);
+      const minDate = new Date(Math.min(...dates));
+      const maxDate = new Date(Math.max(...dates));
+
+      const toLocalInputValue = (date) => {
+        const pad = (n) => String(n).padStart(2, "0");
+        return date.getFullYear() +
+          "-" + pad(date.getMonth() + 1) +
+          "-" + pad(date.getDate()) +
+          "T" + pad(date.getHours()) +
+          ":" + pad(date.getMinutes());
+      };
+
+      startDateInput.value = toLocalInputValue(minDate);
+      endDateInput.value = toLocalInputValue(maxDate);
+
+      const sleepOptions = unique(healthData.map(d => d.sleepStatus_str || ""));
+      const abnormalOptions = unique(healthData.map(d => d.abnormalSleep_str || ""));
+
+      sleepOptions.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        sleepFilter.appendChild(opt);
+      });
+
+      abnormalOptions.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        abnormalFilter.appendChild(opt);
+      });
+    }
+
+    function initCharts() {
+      const hrCtx = document.getElementById("heartRateChart").getContext("2d");
+      heartRateChart = new Chart(hrCtx, {
+        type: "line",
+        data: {
+          labels: [],
+          datasets: [{
+            label: "Heart Rate (bpm)",
+            data: [],
+            fill: false,
+            tension: 0.2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { maxTicksLimit: 6 } },
+            y: { beginAtZero: false }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: (ctx) => ` ${ctx.parsed.y} bpm` }
+            }
+          }
+        }
+      });
+
+      const sleepCtx = document.getElementById("sleepChart").getContext("2d");
+      sleepChart = new Chart(sleepCtx, {
+        type: "bar",
+        data: {
+          labels: [],
+          datasets: [{ label: "Sleep stage count", data: [] }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { maxRotation: 40, minRotation: 20, autoSkip: true } },
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 5) FILTER LOGIC
+    // -----------------------------------------------------------------------
+    function getFilteredData() {
+      let start = startDateInput.value ? new Date(startDateInput.value) : null;
+      let end = endDateInput.value ? new Date(endDateInput.value) : null;
+      if (end) end = new Date(end.getTime() + 60 * 60 * 1000);
+
+      const sleepValue = sleepFilter.value;
+      const abnormalValue = abnormalFilter.value;
+      const query = searchInput.value.trim().toLowerCase();
+
+      return healthData.filter(d => {
+        if (d._date && start && d._date < start) return false;
+        if (d._date && end && d._date > end) return false;
+
+        if (sleepValue && d.sleepStatus_str !== sleepValue) return false;
+        if (abnormalValue && d.abnormalSleep_str !== abnormalValue) return false;
+
+        if (query) {
+          const blob = [
+            d.HeartRate,
+            d.motionStatus_str,
+            d.breathInform_str,
+            d.sleepStatus_str,
+            d.abnormalSleep_str
+          ].join(" ").toLowerCase();
+          if (!blob.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    function sortData(rows) {
+      const sorted = [...rows];
+      sorted.sort((a, b) => {
+        let va = a[sortField];
+        let vb = b[sortField];
+        if (sortField === "timestamp") {
+          va = a._date;
+          vb = b._date;
+        }
+        if (va < vb) return sortDir === "asc" ? -1 : 1;
+        if (va > vb) return sortDir === "asc" ? 1 : -1;
+        return 0;
+      });
+      return sorted;
+    }
+
+    // -----------------------------------------------------------------------
+    // 6) METRICS
+    // -----------------------------------------------------------------------
+    function computeSeniorMetrics(sorted) {
+      const n = sorted.length;
+      if (!n) {
+        return {
+          avg: null, min: null, max: null,
+          tachy: 0, brady: 0,
+          irregularBreathing: 0,
+          severeSleepFlags: 0,
+          outOfBedEvents: 0,
+          awakenings: 0,
+          sleepEfficiency: 0,
+          caregiverScore: 0,
+        };
+      }
+
+      const hr = sorted.map(d => d.HeartRate).filter(v => v != null);
+      const avg = hr.reduce((s, v) => s + v, 0) / hr.length;
+      const min = Math.min(...hr);
+      const max = Math.max(...hr);
+
+      // Umbrales: más estrictos cuando seniorMode está activo
+      const tachyTh = seniorMode ? 100 : 110;
+      const bradyTh = seniorMode ? 50 : 45;
+
+      const tachy = sorted.filter(d => (d.HeartRate ?? 0) > tachyTh).length;
+      const brady = sorted.filter(d => (d.HeartRate ?? 999) < bradyTh).length;
+
+      const irregularBreathing = sorted.filter(d =>
+        d.breathInform_str === "Breathing too shallow" || d.breathInform_str === "Breathing too deeply"
+      ).length;
+
+      const severeSleepFlags = sorted.filter(d =>
+        d.abnormalSleep_str === "absence of sleep" ||
+        d.abnormalSleep_str === "long periods of abnormal absence of sleep"
+      ).length;
+
+      let outOfBedEvents = 0;
+      let awakenings = 0;
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1];
+        const cur = sorted[i];
+        if (isOutOfBed(cur.sleepStatus_str) && !isOutOfBed(prev.sleepStatus_str)) outOfBedEvents++;
+        if (cur.sleepStatus_str === "sober" && isAsleep(prev.sleepStatus_str)) awakenings++;
+      }
+
+      // Eficiencia de sueño por intervalos (minutos dormido vs despierto)
+      let asleepMin = 0;
+      let awakeMin = 0;
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const cur = sorted[i];
+        const next = sorted[i + 1];
+        const deltaMin = Math.max(0, (next._date - cur._date) / 60000);
+        if (isAsleep(cur.sleepStatus_str)) asleepMin += deltaMin;
+        if (cur.sleepStatus_str === "sober") awakeMin += deltaMin;
+      }
+      const denom = asleepMin + awakeMin;
+      const sleepEfficiency = denom > 0 ? Math.round((asleepMin / denom) * 100) : 0;
+
+      // Caregiver score (0-100)
+      const ratio = (x) => (n === 0 ? 0 : x / n);
+      const effPenalty = sleepEfficiency ? Math.max(0, (85 - sleepEfficiency) / 85) : 0;
+      const risk =
+        0.25 * ratio(tachy + brady) +
+        0.20 * ratio(irregularBreathing) +
+        0.20 * ratio(severeSleepFlags) +
+        0.15 * Math.min(1, outOfBedEvents / 3) +
+        0.10 * Math.min(1, awakenings / 5) +
+        0.10 * effPenalty;
+
+      const caregiverScore = Math.round(clamp(risk * 100, 0, 100));
+
+      return {
+        avg, min, max,
+        tachy, brady,
+        irregularBreathing,
+        severeSleepFlags,
+        outOfBedEvents,
+        awakenings,
+        sleepEfficiency,
+        caregiverScore,
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // 7) RENDER
+    // -----------------------------------------------------------------------
+    function setPillStatus(el, status) {
+      // status: ok | warn | danger | muted
+      const map = {
+        ok: "status-pill status-ok",
+        warn: "status-pill status-warn",
+        danger: "status-pill status-danger",
+        muted: "status-pill status-muted",
+      };
+      el.className = map[status] || map.muted;
+    }
+
+    function refreshSeniorUI() {
+      seniorToggleBtn.setAttribute("aria-pressed", String(seniorMode));
+      seniorToggleBtn.classList.toggle("off", !seniorMode);
+
+      seniorTogglePill.textContent = seniorMode ? "ON • caregiver alerts" : "OFF • standard mode";
+      seniorPill.textContent = seniorMode ? "Senior Mode: ON" : "Senior Mode: OFF";
+      seniorPill.classList.toggle("pill-strong", seniorMode);
+
+      seniorBanner.classList.toggle("off", !seniorMode);
+      bannerTitle.textContent = seniorMode ? "Senior Mode enabled" : "Standard mode";
+      bannerSubtitle.textContent = seniorMode
+        ? "Highlights alerts: heart, breathing, awakenings, and out-of-bed events."
+        : "General view: standard sleep metrics and vitals.";
+
+      seniorModeBadge.textContent = seniorMode ? "ON" : "OFF";
+      seniorExplain.textContent = seniorMode
+        ? "In this mode, thresholds are stricter and we highlight events common in older adults: bradycardia/tachycardia, abnormal breathing, awakenings, and out-of-bed events."
+        : "Standard mode uses more relaxed thresholds. Useful for a general overview.";
+    }
+
+    function updateSummary(filtered) {
+      const total = filtered.length;
+      filteredCountEl.textContent = total;
+
+      if (!total) {
+        caregiverScoreEl.textContent = "–";
+        caregiverHintEl.textContent = "No data";
+        caregiverStatusEl.textContent = "–";
+        setPillStatus(caregiverStatusEl, "muted");
+
+        avgHeartRateEl.textContent = "–";
+        minMaxHeartRateEl.textContent = "No data";
+        hrStatusEl.textContent = "–";
+        setPillStatus(hrStatusEl, "muted");
+
+        cardiacAlertsEl.textContent = "0";
+        cardiacBreakdownEl.textContent = "–";
+        cardiacStatusEl.textContent = "–";
+        setPillStatus(cardiacStatusEl, "muted");
+
+        breathingAlertsEl.textContent = "0";
+        breathingHintEl.textContent = "–";
+        breathingStatusEl.textContent = "–";
+        setPillStatus(breathingStatusEl, "muted");
+
+        sleepEfficiencyEl.textContent = "0";
+        efficiencyHintEl.textContent = "–";
+        efficiencyStatusEl.textContent = "–";
+        setPillStatus(efficiencyStatusEl, "muted");
+
+        outOfBedEl.textContent = "0";
+        awakeningHintEl.textContent = "–";
+        wanderStatusEl.textContent = "–";
+        setPillStatus(wanderStatusEl, "muted");
+
+        bannerStatus.textContent = "No data";
+        setPillStatus(bannerStatus, "muted");
+        return;
+      }
+
+      const sorted = [...filtered].sort((a, b) => a._date - b._date);
+      const m = computeSeniorMetrics(sorted);
+
+      // Caregiver score
+      caregiverScoreEl.textContent = m.caregiverScore;
+      let caregiverStatus = "muted";
+      let caregiverText = "low";
+      if (m.caregiverScore >= 70) { caregiverStatus = "DANGER"; caregiverText = "HIGH"; }
+      else if (m.caregiverScore >= 40) { caregiverStatus = "warn"; caregiverText = "Midium"; }
+      else { caregiverStatus = "ok"; caregiverText = "low"; }
+      caregiverStatusEl.textContent = caregiverText;
+      setPillStatus(caregiverStatusEl, caregiverStatus);
+      caregiverHintEl.textContent = seniorMode ? "night risk" : "general view";
+
+      // Heart rate
+      avgHeartRateEl.textContent = round(m.avg, 1);
+      minMaxHeartRateEl.textContent = `${m.min}–${m.max} bpm`;
+
+      // Status based on avg heart rate
+      // (más estricto en modo senior)
+      let hrCls = "ok";
+      let hrText = "Stable";
+      const warnLow = seniorMode ? 60 : 55;
+      const warnHigh = seniorMode ? 90 : 95;
+      const dangerLow = seniorMode ? 55 : 50;
+      const dangerHigh = seniorMode ? 95 : 105;
+      if (m.avg < dangerLow || m.avg > dangerHigh) { hrCls = "danger"; hrText = "Revisar"; }
+      else if (m.avg < warnLow || m.avg > warnHigh) { hrCls = "warn"; hrText = "Vigilar"; }
+      hrStatusEl.textContent = hrText;
+      setPillStatus(hrStatusEl, hrCls);
+
+      // Cardiac alerts
+      const cardiacAlerts = m.tachy + m.brady;
+      cardiacAlertsEl.textContent = cardiacAlerts;
+      cardiacBreakdownEl.textContent = `↑${m.tachy} / ↓${m.brady}`;
+      if (!seniorMode) {
+        cardiacStatusEl.textContent = cardiacAlerts ? "Aviso" : "OK";
+        setPillStatus(cardiacStatusEl, cardiacAlerts ? "warn" : "ok");
+      } else {
+        if (cardiacAlerts >= 6) { cardiacStatusEl.textContent = "HIGH"; setPillStatus(cardiacStatusEl, "danger"); }
+        else if (cardiacAlerts >= 2) { cardiacStatusEl.textContent = "Medio"; setPillStatus(cardiacStatusEl, "warn"); }
+        else { cardiacStatusEl.textContent = "OK"; setPillStatus(cardiacStatusEl, "ok"); }
+      }
+
+      // Breathing alerts
+      breathingAlertsEl.textContent = m.irregularBreathing;
+      breathingHintEl.textContent = seniorMode ? "deep/shallow" : "anomalies";
+      if (m.irregularBreathing >= (seniorMode ? 8 : 12)) {
+        breathingStatusEl.textContent = "HIGH";
+        setPillStatus(breathingStatusEl, "danger");
+      } else if (m.irregularBreathing >= (seniorMode ? 3 : 6)) {
+        breathingStatusEl.textContent = "Medio";
+        setPillStatus(breathingStatusEl, "warn");
+      } else {
+        breathingStatusEl.textContent = "OK";
+        setPillStatus(breathingStatusEl, "ok");
+      }
+
+      // Sleep efficiency
+      sleepEfficiencyEl.textContent = m.sleepEfficiency;
+      efficiencyHintEl.textContent = seniorMode ? "target ≥ 85%" : "target ≥ 80%";
+      if (m.sleepEfficiency < (seniorMode ? 75 : 70)) {
+        efficiencyStatusEl.textContent = "low";
+        setPillStatus(efficiencyStatusEl, "danger");
+      } else if (m.sleepEfficiency < (seniorMode ? 85 : 80)) {
+        efficiencyStatusEl.textContent = "miduim";
+        setPillStatus(efficiencyStatusEl, "warn");
+      } else {
+        efficiencyStatusEl.textContent = "Buena";
+        setPillStatus(efficiencyStatusEl, "ok");
+      }
+
+      // Out of bed / awakenings
+      outOfBedEl.textContent = m.outOfBedEvents;
+      awakeningHintEl.textContent = `${m.awakenings} awakenings`;
+      if (m.outOfBedEvents >= (seniorMode ? 3 : 5)) {
+        wanderStatusEl.textContent = "HIGH";
+        setPillStatus(wanderStatusEl, "danger");
+      } else if (m.outOfBedEvents >= (seniorMode ? 1 : 3)) {
+        wanderStatusEl.textContent = "Vigilar";
+        setPillStatus(wanderStatusEl, "warn");
+      } else {
+        wanderStatusEl.textContent = "OK";
+        setPillStatus(wanderStatusEl, "ok");
+      }
+
+      // Banner status = síntesis
+      let bannerCls = "ok";
+      let bannerTxt = "OK";
+      if (m.caregiverScore >= 70 || cardiacAlerts >= 6 || m.irregularBreathing >= 8 || m.outOfBedEvents >= 3) {
+        bannerCls = "danger";
+        bannerTxt = "ALERTA";
+      } else if (m.caregiverScore >= 40 || cardiacAlerts >= 2 || m.irregularBreathing >= 3 || m.outOfBedEvents >= 1) {
+        bannerCls = "warn";
+        bannerTxt = "VIGILAR";
+      }
+      bannerStatus.textContent = bannerTxt;
+      setPillStatus(bannerStatus, bannerCls);
+    }
+
+    function updateCharts(filtered) {
+      const sortedByTime = [...filtered].sort((a, b) => a._date - b._date);
+      const labels = sortedByTime.map(d => formatDate(d._date));
+      const hrData = sortedByTime.map(d => d.HeartRate);
+
+      heartRateChart.data.labels = labels;
+      heartRateChart.data.datasets[0].data = hrData;
+      heartRateChart.update();
+      hrPointsCountEl.textContent = `${hrData.length} points`;
+
+      const sleepCounts = {};
+      sortedByTime.forEach(d => {
+        const s = d.sleepStatus_str || "Unknown";
+        sleepCounts[s] = (sleepCounts[s] || 0) + 1;
+      });
+      const sleepLabels = Object.keys(sleepCounts);
+      const sleepValues = Object.values(sleepCounts);
+
+      sleepChart.data.labels = sleepLabels;
+      sleepChart.data.datasets[0].data = sleepValues;
+      sleepChart.update();
+      sleepBucketsCountEl.textContent = `${sleepLabels.length} categories`;
+    }
+
+    function updateTable(filtered) {
+      const rows = sortData(filtered);
+      tableBody.innerHTML = "";
+
+      rows.forEach(d => {
+        const tr = document.createElement("tr");
+
+        const dateTd = document.createElement("td");
+        dateTd.textContent = formatDate(d._date);
+        tr.appendChild(dateTd);
+
+        const hrTd = document.createElement("td");
+        hrTd.textContent = d.HeartRate != null ? `${d.HeartRate} bpm` : "–";
+        tr.appendChild(hrTd);
+
+        const motionTd = document.createElement("td");
+        motionTd.innerHTML = `<span class="tag-soft">${d.motionStatus_str || "–"}</span>`;
+        tr.appendChild(motionTd);
+
+        const breathTd = document.createElement("td");
+        breathTd.innerHTML = `<span class="tag-muted">${d.breathInform_str || "–"}</span>`;
+        tr.appendChild(breathTd);
+
+        const sleepTd = document.createElement("td");
+        sleepTd.innerHTML = `<span class="tag">${d.sleepStatus_str || "–"}</span>`;
+        tr.appendChild(sleepTd);
+
+        const abnormalTd = document.createElement("td");
+        const abnormalText = d.abnormalSleep_str || "No flag";
+        const isFlag = abnormalText && abnormalText.toLowerCase() !== "none" && abnormalText !== "less than 4 hours of sleep";
+        abnormalTd.innerHTML = `<span class="tag ${isFlag ? "status-danger" : "tag-muted"}">${abnormalText}</span>`;
+        tr.appendChild(abnormalTd);
+
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function updateInsights(filtered) {
+      insightsListEl.innerHTML = "";
+      if (!filtered.length) {
+        const li = document.createElement("li");
+        li.textContent = "No records for this selection. Widen the range or clear filters.";
+        insightsListEl.appendChild(li);
+        return;
+      }
+
+      const sorted = [...filtered].sort((a, b) => a._date - b._date);
+      const m = computeSeniorMetrics(sorted);
+
+      const add = (text) => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        insightsListEl.appendChild(li);
+      };
+
+      add(`Avg HR: ${round(m.avg, 1)} bpm (range ${m.min}–${m.max}).`);
+
+      const cardiacAlerts = m.tachy + m.brady;
+      if (seniorMode) {
+        add(`Cardiac alerts: ${cardiacAlerts} (tachycardia ${m.tachy}, bradycardia ${m.brady}).`);
+        add(`Irregular breathing: ${m.irregularBreathing} events (deep/shallow).`);
+        add(`Out-of-bed events detected: ${m.outOfBedEvents} • awakenings: ${m.awakenings}.`);
+        add(`Estimated sleep efficiency: ${m.sleepEfficiency}%.`);
+        add(`Caregiver score: ${m.caregiverScore}/100 (higher = more attention).`);
+      } else {
+        add(`Abnormal breathing events: ${m.irregularBreathing}.`);
+        add(`Estimated sleep efficiency: ${m.sleepEfficiency}%.`);
+        add(`Score (general): ${m.caregiverScore}/100.`);
+      }
+
+      // Top sleep stage
+      const sleepCounts = {};
+      filtered.forEach(d => {
+        const s = d.sleepStatus_str || "Unknown";
+        sleepCounts[s] = (sleepCounts[s] || 0) + 1;
+      });
+      const sortedSleep = Object.entries(sleepCounts).sort((a, b) => b[1] - a[1]);
+      if (sortedSleep.length) {
+        const [topStage, count] = sortedSleep[0];
+        add(`Most common stage: "${topStage}" (${count} records).`);
+      }
+    }
+
+    function refresh() {
+      refreshSeniorUI();
+      const filtered = getFilteredData();
+      updateSummary(filtered);
+      updateCharts(filtered);
+      updateTable(filtered);
+      updateInsights(filtered);
+    }
+
+    // -----------------------------------------------------------------------
+    // 8) EVENTS
+    // -----------------------------------------------------------------------
+    startDateInput.addEventListener("change", refresh);
+    endDateInput.addEventListener("change", refresh);
+    sleepFilter.addEventListener("change", refresh);
+    abnormalFilter.addEventListener("change", refresh);
+    searchInput.addEventListener("input", refresh);
+
+    resetDatesBtn.addEventListener("click", () => {
+      const dates = healthData.map(d => d._date).filter(Boolean);
+      const minDate = new Date(Math.min(...dates));
+      const maxDate = new Date(Math.max(...dates));
+
+      const pad = (n) => String(n).padStart(2, "0");
+      const toLocal = (date) =>
+        date.getFullYear() + "-" +
+        pad(date.getMonth() + 1) + "-" +
+        pad(date.getDate()) + "T" +
+        pad(date.getHours()) + ":" +
+        pad(date.getMinutes());
+
+      startDateInput.value = toLocal(minDate);
+      endDateInput.value = toLocal(maxDate);
+      refresh();
+    });
+
+    document.querySelectorAll("th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const field = th.dataset.sort;
+        if (sortField === field) {
+          sortDir = sortDir === "asc" ? "desc" : "asc";
+        } else {
+          sortField = field;
+          sortDir = "asc";
+        }
+        refresh();
+      });
+    });
+
+    seniorToggleBtn.addEventListener("click", () => {
+      seniorMode = !seniorMode;
+      refresh();
+    });
+
+    // -----------------------------------------------------------------------
+    // 9) BOOTSTRAP
+    // -----------------------------------------------------------------------
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!healthData.length) {
+        alert("No data found. Paste your JSON into healthData.");
+        return;
+      }
+      initFilters();
+      initCharts();
+      refresh();
+    });
+  </script>
+</body>
+</html>
